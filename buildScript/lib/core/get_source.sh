@@ -29,7 +29,7 @@ fetch sing-vmess https://github.com/starifly/sing-vmess "$COMMIT_SING_VMESS" "$P
 fetch libneko https://github.com/starifly/libneko "$COMMIT_LIBNEKO" "$PATCH_DIR/libneko.patch"
 fetch MasterDnsVPN-plus https://github.com/masterking32/MasterDnsVPN "$COMMIT_MASTERDNS" "$PATCH_DIR/MasterDnsVPN.patch"
 fetch amneziawg-go https://github.com/amnezia-vpn/amneziawg-go "$COMMIT_AMNEZIA" ""
-fetch utls https://github.com/metacubex/utls "$COMMIT_UTLS" ""
+fetch utls https://github.com/spaiter/android-utls "$COMMIT_UTLS" ""
 fetch byedpi https://github.com/hufrea/byedpi "$COMMIT_BYEDPI" "$PATCH_DIR/byedpi/0001-byedpi-jni-api.patch"
 
 popd
