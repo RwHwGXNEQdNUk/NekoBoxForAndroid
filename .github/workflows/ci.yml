@@ -93,4 +93,5 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: NekoBoxPlus-debug
-          path: ${{ env.APK }}
+          compression-level: 9
+          path: ${{ env.APK }}/*arm64-v8a*.apk
