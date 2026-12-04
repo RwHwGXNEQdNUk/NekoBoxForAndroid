@@ -24,6 +24,7 @@ fetch() {
 }
 
 fetch sing-box https://github.com/SagerNet/sing-box "$COMMIT_SING_BOX" "$PATCH_DIR/sing-box.patch"
+git -C sing-box fetch -q --tags --depth 1 origin || true
 fetch sing-vmess https://github.com/starifly/sing-vmess "$COMMIT_SING_VMESS" "$PATCH_DIR/sing-vmess.patch"
 fetch libneko https://github.com/starifly/libneko "$COMMIT_LIBNEKO" "$PATCH_DIR/libneko.patch"
 fetch MasterDnsVPN-plus https://github.com/masterking32/MasterDnsVPN "$COMMIT_MASTERDNS" "$PATCH_DIR/MasterDnsVPN.patch"

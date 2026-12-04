@@ -35,6 +35,11 @@ build_adblock_assets() {
 
 	make -C "$sing_box_dir" -f Makefile.plus adblock-rust-sync adblock-resources-generate || exit 1
 
+	# The fork keeps an empty placeholder in this generated directory so that embed.go can
+	# always compile; empty files do not survive the published patch, so create it here.
+	mkdir -p "$sing_box_dir/common/adblock/adblockrust/resources/files"
+	touch "$sing_box_dir/common/adblock/adblockrust/resources/files/placeholder.txt"
+
 	export CARGO_TARGET_DIR="$target_dir"
 	export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$llvm_bin/armv7a-linux-androideabi21-clang"
 	export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$llvm_bin/aarch64-linux-android21-clang"
