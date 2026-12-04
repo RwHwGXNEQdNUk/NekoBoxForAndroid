@@ -147,7 +147,6 @@ fun ShizukuDropdownMenu(
     val unitPx = with(density) { RevealUnit.toPx() }
     val paddingPx = with(density) { MenuVerticalPadding.toPx() }
     val rtl = layoutDirection == LayoutDirection.Rtl
-    val exitProgress = exit.value
 
     Popup(
         onDismissRequest = onDismissRequest,
@@ -165,8 +164,9 @@ fun ShizukuDropdownMenu(
                     rtl = rtl,
                 )
                 .graphicsLayer {
-                    alpha = 1f - decelerate(exitProgress)
-                    translationY = -EXIT_LIFT_PX * decelerate(exitProgress)
+                    val exitProgress = decelerate(exit.value)
+                    alpha = 1f - exitProgress
+                    translationY = -EXIT_LIFT_PX * exitProgress
                 },
             shape = shape,
             color = containerColor,
@@ -274,25 +274,25 @@ private fun Modifier.shizukuReveal(
  * AccelerateInterpolator and translationY from 20% of the row height over 275 ms with
  * DecelerateInterpolator.
  */
-private class ShizukuMenuRowScope internal constructor(
+private class ShizukuMenuRowScope(
     private val elapsedMillis: () -> Float,
 ) {
     private var nextIndex = 0
 
-    internal fun takeIndex(): Int = nextIndex++
+    fun takeIndex(): Int = nextIndex++
 
-    internal fun reset() {
+    fun reset() {
         nextIndex = 0
     }
 
     private fun delayOf(index: Int): Float = ROW_STAGGER_MS * abs(index)
 
-    internal fun alphaOf(index: Int): Float {
+    fun alphaOf(index: Int): Float {
         val progress = ((elapsedMillis() - delayOf(index)) / ROW_ALPHA_MS).coerceIn(0f, 1f)
         return accelerate(progress)
     }
 
-    internal fun translationOf(index: Int, rowHeightPx: Float): Float {
+    fun translationOf(index: Int, rowHeightPx: Float): Float {
         val start = rowHeightPx * ROW_TRANSLATE_FRACTION
         val progress = ((elapsedMillis() - delayOf(index)) / ROW_TRANSLATE_MS).coerceIn(0f, 1f)
         return start * (1f - decelerate(progress))
