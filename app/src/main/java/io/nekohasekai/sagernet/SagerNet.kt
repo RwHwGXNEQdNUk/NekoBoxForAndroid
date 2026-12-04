@@ -43,6 +43,7 @@ import moe.matsuri.nb4a.net.LocalResolverImpl
 import moe.matsuri.nb4a.ui.ConnectionTestNotification
 import moe.matsuri.nb4a.utils.JavaUtil
 import moe.matsuri.nb4a.utils.cleanWebview
+import io.nekohasekai.sagernet.ui.compose.material3.ShizukuPopupReveal
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.work.Configuration as WorkConfiguration
@@ -67,6 +68,11 @@ class SagerNet : Application(),
         super.onCreate()
 
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler)
+
+        if (isMainProcess) {
+            // Clip-reveal animation for the classic (AppCompat) popup menus, see ShizukuPopupReveal.
+            ShizukuPopupReveal.install(this)
+        }
 
         if (isMainProcess && isTv) {
             AppIconManager.set(this, AppIcon.NEKOBOX_PLUS)
