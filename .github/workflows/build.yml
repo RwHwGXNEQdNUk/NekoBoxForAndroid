@@ -33,6 +33,14 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           rustup target add armv7-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
+      - name: Select newest NDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          echo "Available NDKs:"; ls -1 "$ANDROID_HOME/ndk" || true
+          (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" > /dev/null 2>&1 || true)
+          NEWEST=$(ls -d "$ANDROID_HOME/ndk"/* 2>/dev/null | sort -V | tail -1)
+          echo "Using NDK: $NEWEST"
+          echo "ANDROID_NDK_HOME=$NEWEST" >> "$GITHUB_ENV"
       - name: Native Build
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./run lib core
