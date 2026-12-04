@@ -52,11 +52,19 @@ object ShizukuPopupReveal {
     fun install(application: Application) {
         if (installed) return
         installed = true
-        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+        try {
+            application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                val inflater = activity.layoutInflater ?: return
-                if (inflater.factory2 is MenuRevealFactory) return
-                inflater.factory2 = MenuRevealFactory(activity, inflater.factory2)
+                // AppCompat has already installed its own factory by now, so the existing one is
+                // chained instead of replaced (see installFactory).
+                try {
+                    val inflater = activity.layoutInflater
+                    val existing = inflater.factory2
+                    if (existing is MenuRevealFactory) return
+                    installFactory(inflater, MenuRevealFactory(activity, existing))
+                } catch (throwable: Throwable) {
+                    // The animation is cosmetic; never let it break the activity.
+                }
             }
 
             override fun onActivityStarted(activity: Activity) = Unit
@@ -65,8 +73,26 @@ object ShizukuPopupReveal {
             override fun onActivityStopped(activity: Activity) = Unit
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
-        })
+            })
+        } catch (throwable: Throwable) {
+            // Ignore: menus simply keep their stock behaviour.
+        }
     }
+
+    /**
+     * `LayoutInflater.setFactory2` throws as soon as any factory has been set, and AppCompat always
+     * sets its own first, so the field is written directly: the framework only ever reads
+     * `mFactory2`. Returns false (and the menus keep their stock behaviour) if that is not possible.
+     */
+    private fun installFactory(inflater: LayoutInflater, factory: LayoutInflater.Factory2): Boolean =
+        try {
+            val field = LayoutInflater::class.java.getDeclaredField("mFactory2")
+            field.isAccessible = true
+            field.set(inflater, factory)
+            true
+        } catch (throwable: Throwable) {
+            false
+        }
 
     /**
      * Chains the existing factory (AppCompat installs its own before `onActivityCreated`) and only
