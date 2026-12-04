@@ -1,20 +1,16 @@
 package io.nekohasekai.sagernet.ui.profile
 
-import android.os.Bundle
-import androidx.preference.EditTextPreference
-import androidx.preference.PreferenceFragmentCompat
-import androidx.preference.SwitchPreference
-import io.nekohasekai.sagernet.R
+import androidx.compose.runtime.Composable
 import io.nekohasekai.sagernet.database.DataStore
-import io.nekohasekai.sagernet.database.preference.EditTextPreferenceModifiers
 import io.nekohasekai.sagernet.fmt.shadowsocks.ShadowsocksBean
+import io.nekohasekai.sagernet.ui.compose.ShadowsocksProfileSettingsScreen
 import moe.matsuri.nb4a.proxy.PreferenceBinding
 import moe.matsuri.nb4a.proxy.PreferenceBindingManager
 import moe.matsuri.nb4a.proxy.Type
 
-import moe.matsuri.nb4a.ui.SimpleMenuPreference
-
 class ShadowsocksSettingsActivity : ProfileSettingsActivity<ShadowsocksBean>() {
+
+    override val usesComposePreferences = true
 
     override fun createEntity() = ShadowsocksBean()
 
@@ -29,6 +25,17 @@ class ShadowsocksSettingsActivity : ProfileSettingsActivity<ShadowsocksBean>() {
     private val pluginConfig =
         pbm.add(PreferenceBinding(Type.Text, "pluginConfig").apply { disable = true })
     private val sUoT = pbm.add(PreferenceBinding(Type.Bool, "sUoT"))
+    private val type = pbm.add(PreferenceBinding(Type.Text, "type"))
+    private val host = pbm.add(PreferenceBinding(Type.Text, "host"))
+    private val path = pbm.add(PreferenceBinding(Type.Text, "path"))
+    private val security = pbm.add(PreferenceBinding(Type.Text, "security"))
+    private val sni = pbm.add(PreferenceBinding(Type.Text, "sni"))
+    private val alpn = pbm.add(PreferenceBinding(Type.Text, "alpn"))
+    private val certificates = pbm.add(PreferenceBinding(Type.Text, "certificates"))
+    private val utlsFingerprint = pbm.add(PreferenceBinding(Type.Text, "utlsFingerprint"))
+    private val allowInsecure = pbm.add(PreferenceBinding(Type.Bool, "allowInsecure"))
+    private val xhttpMode = pbm.add(PreferenceBinding(Type.Text, "xhttpMode"))
+    private val xhttpExtra = pbm.add(PreferenceBinding(Type.Text, "xhttpExtra"))
     private val enableMux = pbm.add(PreferenceBinding(Type.Bool, "enableMux"))
     private val muxType = pbm.add(PreferenceBinding(Type.TextToInt, "muxType"))
     private val muxConcurrency = pbm.add(PreferenceBinding(Type.TextToInt, "muxConcurrency"))
@@ -55,54 +62,7 @@ class ShadowsocksSettingsActivity : ProfileSettingsActivity<ShadowsocksBean>() {
         plugin = if (pn.isNotBlank()) "$pn;$pc" else ""
     }
 
-    override fun PreferenceFragmentCompat.createPreferences(
-        savedInstanceState: Bundle?,
-        rootKey: String?,
-    ) {
-        addPreferencesFromResource(R.xml.shadowsocks_preferences)
-        pbm.setPreferenceFragment(this)
-
-        serverPort.preference.apply {
-            this as EditTextPreference
-            setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
-        }
-        password.preference.apply {
-            this as EditTextPreference
-            summaryProvider = PasswordSummaryProvider
-        }
-
-        // Mux mode visibility control
-        muxMode.preference.apply {
-            updateMuxMode(muxMode.readIntFromCache())
-            this as SimpleMenuPreference
-            setOnPreferenceChangeListener { _, newValue ->
-                updateMuxMode((newValue as String).toInt())
-                true
-            }
-        }
-
-        muxBrutal.preference.apply {
-            updateMuxBrutal(muxBrutal.readBoolFromCache())
-            this as SwitchPreference
-            setOnPreferenceChangeListener { _, newValue ->
-                updateMuxBrutal(newValue as Boolean)
-                true
-            }
-        }
-    }
-
-    private fun updateMuxBrutal(enabled: Boolean) {
-        muxBrutalUpMbps.preference.isVisible = enabled
-        muxBrutalDownMbps.preference.isVisible = enabled
-    }
-
-    private fun updateMuxMode(mode: Int) {
-        // mode 0: max_streams mode - show muxConcurrency, hide muxMaxConnections/muxMinStreams
-        // mode 1: connections mode - hide muxConcurrency, show muxMaxConnections/muxMinStreams
-        val isMaxStreamsMode = mode == 0
-        muxConcurrency.preference.isVisible = isMaxStreamsMode
-        muxMaxConnections.preference.isVisible = !isMaxStreamsMode
-        muxMinStreams.preference.isVisible = !isMaxStreamsMode
-    }
+    @Composable
+    override fun ComposePreferences() = ShadowsocksProfileSettingsScreen()
 
 }

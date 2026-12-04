@@ -25,6 +25,7 @@ public class AnyTLSBean extends AbstractBean {
         }
     };
     public String password;
+    public String clientMetadata;
     public String sni;
     public String alpn;
     public String certificates;
@@ -37,11 +38,14 @@ public class AnyTLSBean extends AbstractBean {
     public String echConfig;
     public String realityPubKey;
     public String realityShortId;
+    public String realityKeySharePolicy;
+    public String realityMLDSA65Verify;
 
     @Override
     public void initializeDefaultValues() {
         super.initializeDefaultValues();
         if (password == null) password = "";
+        if (clientMetadata == null) clientMetadata = "";
         if (sni == null) sni = "";
         if (alpn == null) alpn = "";
         if (certificates == null) certificates = "";
@@ -50,11 +54,13 @@ public class AnyTLSBean extends AbstractBean {
         if (echConfig == null) echConfig = "";
         if (realityPubKey == null) realityPubKey = "";
         if (realityShortId == null) realityShortId = "";
+        if (realityKeySharePolicy == null) realityKeySharePolicy = "";
+        if (realityMLDSA65Verify == null) realityMLDSA65Verify = "";
     }
 
     @Override
     public void serialize(ByteBufferOutput output) {
-        output.writeInt(1);
+        output.writeInt(3);
         super.serialize(output);
         output.writeString(password);
         output.writeString(sni);
@@ -65,6 +71,9 @@ public class AnyTLSBean extends AbstractBean {
         output.writeString(echConfig);
         output.writeString(realityPubKey);
         output.writeString(realityShortId);
+        output.writeString(realityKeySharePolicy);
+        output.writeString(realityMLDSA65Verify);
+        output.writeString(clientMetadata);
     }
 
     @Override
@@ -81,10 +90,25 @@ public class AnyTLSBean extends AbstractBean {
         if (version >= 1) {
             realityPubKey = input.readString();
             realityShortId = input.readString();
+            if (version >= 3) {
+                realityKeySharePolicy = input.readString();
+                realityMLDSA65Verify = input.readString();
+            }
         } else {
             realityPubKey = "";
             realityShortId = "";
         }
+        if (version >= 2) {
+            clientMetadata = input.readString();
+        } else {
+            clientMetadata = "";
+        }
+    }
+
+    @NotNull
+    @Override
+    public String getHash() {
+        return buildTypedHash("anytls");
     }
 
     @NotNull
