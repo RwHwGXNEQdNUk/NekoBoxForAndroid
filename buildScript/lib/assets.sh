@@ -26,14 +26,20 @@ fi
 
 cd "$STAGING_DIR"
 
+# Shared CI runners exhaust the unauthenticated GitHub API quickly; use the workflow token when set.
+GH_API_HEADER=()
+if [ -n "${GITHUB_TOKEN:-}" ]; then
+  GH_API_HEADER=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+fi
+
 get_latest_release() {
-  curl --fail --location --silent --show-error \
+  curl --fail --location --silent --show-error "${GH_API_HEADER[@]}" \
     "https://api.github.com/repos/$1/releases/latest" |
     jq -er '.tag_name'
 }
 
 get_latest_release_json() {
-  curl --fail --location --silent --show-error \
+  curl --fail --location --silent --show-error "${GH_API_HEADER[@]}" \
     "https://api.github.com/repos/$1/releases/latest"
 }
 
@@ -50,7 +56,7 @@ curl -fLSsO "https://github.com/soffchen/sing-geosite/releases/download/$VERSION
 xz -9 --lzma2=dict=4MiB geosite.db
 
 THRONE_RULESET_SHA="$(
-  curl --fail --location --silent --show-error \
+  curl --fail --location --silent --show-error "${GH_API_HEADER[@]}" \
     "https://api.github.com/repos/throneproj/routeprofiles/commits/rule-set" |
     jq -er '.sha'
 )"
