@@ -1,0 +1,249 @@
+diff --git a/device/device.go b/device/device.go
+index 781a899..cd824fe 100644
+--- a/device/device.go
++++ b/device/device.go
+@@ -6,7 +6,6 @@
+ package device
+ 
+ import (
+-	"runtime"
+ 	"sync"
+ 	"sync/atomic"
+ 	"time"
+@@ -360,7 +359,7 @@ func NewDevice(tunDevice tun.Device, bind conn.Bind, logger *Logger) *Device {
+ 
+ 	// start workers
+ 
+-	cpus := runtime.NumCPU()
++	cpus := workerCount()
+ 	device.state.stopping.Wait()
+ 	device.queue.encryption.wg.Add(cpus) // One for each RoutineHandshake
+ 	for i := 0; i < cpus; i++ {
+diff --git a/device/obf.go b/device/obf.go
+index cf2275c..28094ec 100644
+--- a/device/obf.go
++++ b/device/obf.go
+@@ -11,6 +11,7 @@ type obfBuilder func(val string) (obf, error)
+ var obfBuilders = map[string]obfBuilder{
+ 	"b":  newBytesObf,
+ 	"t":  newTimestampObf,
++	"c":  newCounterObf,
+ 	"r":  newRandObf,
+ 	"rc": newRandCharObf,
+ 	"rd": newRandDigitsObf,
+@@ -96,10 +97,23 @@ func newObfChain(spec string) (*obfChain, error) {
+ }
+ 
+ func (c *obfChain) Obfuscate(dst, src []byte) {
++	c.obfuscate(dst, src, 0)
++}
++
++func (c *obfChain) ObfuscateWithCounter(dst, src []byte, counter uint32) {
++	c.obfuscate(dst, src, counter)
++}
++
++func (c *obfChain) obfuscate(dst, src []byte, counter uint32) {
+ 	written := 0
+ 	for _, o := range c.obfs {
+ 		obfLen := o.ObfuscatedLen(len(src))
+-		o.Obfuscate(dst[written:written+obfLen], src)
++		obfDst := dst[written : written+obfLen]
++		if counterObf, ok := o.(*counterObf); ok {
++			counterObf.obfuscateCounter(obfDst, counter)
++		} else {
++			o.Obfuscate(obfDst, src)
++		}
+ 		written += obfLen
+ 	}
+ }
+diff --git a/device/obf_counter.go b/device/obf_counter.go
+new file mode 100644
+index 0000000..eaf1f5d
+--- /dev/null
++++ b/device/obf_counter.go
+@@ -0,0 +1,33 @@
++package device
++
++import (
++	"encoding/binary"
++)
++
++// newCounterObf creates a packet counter obfuscator.
++// The <c> tag outputs a 4-byte counter in network byte order (big-endian).
++func newCounterObf(_ string) (obf, error) {
++	return &counterObf{}, nil
++}
++
++type counterObf struct{}
++
++func (o *counterObf) Obfuscate(dst, src []byte) {
++	o.obfuscateCounter(dst, 0)
++}
++
++func (o *counterObf) obfuscateCounter(dst []byte, counter uint32) {
++	binary.BigEndian.PutUint32(dst, counter)
++}
++
++func (o *counterObf) Deobfuscate(dst, src []byte) bool {
++	return true
++}
++
++func (o *counterObf) ObfuscatedLen(n int) int {
++	return 4
++}
++
++func (o *counterObf) DeobfuscatedLen(n int) int {
++	return 0
++}
+diff --git a/device/obf_counter_test.go b/device/obf_counter_test.go
+new file mode 100644
+index 0000000..85c10ee
+--- /dev/null
++++ b/device/obf_counter_test.go
+@@ -0,0 +1,25 @@
++package device
++
++import (
++	"encoding/binary"
++	"testing"
++)
++
++func TestCounterObfUsesHandshakeCounter(t *testing.T) {
++	chain, err := newObfChain("<b 0xaa><c><c>")
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	packet := make([]byte, chain.ObfuscatedLen(0))
++	chain.ObfuscateWithCounter(packet, nil, 0x10203040)
++
++	if packet[0] != 0xaa {
++		t.Fatalf("static byte = %#x", packet[0])
++	}
++	for _, offset := range []int{1, 5} {
++		if counter := binary.BigEndian.Uint32(packet[offset:]); counter != 0x10203040 {
++			t.Fatalf("counter at offset %d = %#x", offset, counter)
++		}
++	}
++}
+diff --git a/device/receive_s4_test.go b/device/receive_s4_test.go
+new file mode 100644
+index 0000000..bbaafb8
+--- /dev/null
++++ b/device/receive_s4_test.go
+@@ -0,0 +1,42 @@
++package device
++
++import (
++	"encoding/binary"
++	"testing"
++)
++
++func TestDetermineTransportPacketRequiresS4Padding(t *testing.T) {
++	const (
++		padding   = 12
++		header    = 0x10203040
++		packetLen = padding + MessageTransportHeaderSize
++	)
++
++	device := new(Device)
++	var headerRange UintRange
++	headerRange.FromUint32(header, header)
++	device.headers.transport.Store(headerRange)
++	device.paddings.transport.Store(padding)
++
++	padded := make([]byte, packetLen)
++	binary.LittleEndian.PutUint32(padded[padding:], header)
++	packetType, detectedPadding := device.DeterminePacketTypeAndPadding(
++		padded,
++		MessageTransportType,
++		make([]byte, 4),
++	)
++	if packetType != MessageTransportType || detectedPadding != padding {
++		t.Fatalf("padded packet detected as type %d with padding %d", packetType, detectedPadding)
++	}
++
++	unpadded := make([]byte, packetLen)
++	binary.LittleEndian.PutUint32(unpadded, header)
++	packetType, detectedPadding = device.DeterminePacketTypeAndPadding(
++		unpadded,
++		MessageTransportType,
++		make([]byte, 4),
++	)
++	if packetType != MessageUnknownType || detectedPadding != 0 {
++		t.Fatalf("unpadded packet detected as type %d with padding %d", packetType, detectedPadding)
++	}
++}
+diff --git a/device/send.go b/device/send.go
+index 4a303d2..f769ec1 100644
+--- a/device/send.go
++++ b/device/send.go
+@@ -136,11 +136,15 @@ func (peer *Peer) SendHandshakeInitiation(isRetry bool) error {
+ 
+ 	var sendBuffer [][]byte
+ 
++	var counterBytes [4]byte
++	rand.Read(counterBytes[:])
++	counter := binary.BigEndian.Uint32(counterBytes[:])
+ 	for _, ipacket := range peer.device.ipackets {
+ 		if ipacket != nil {
+ 			buf := make([]byte, ipacket.ObfuscatedLen(0))
+-			ipacket.Obfuscate(buf, nil)
++			ipacket.ObfuscateWithCounter(buf, nil, counter)
+ 			sendBuffer = append(sendBuffer, buf)
++			counter++
+ 		}
+ 	}
+ 
+diff --git a/device/worker_count.go b/device/worker_count.go
+new file mode 100644
+index 0000000..eb9e7c5
+--- /dev/null
++++ b/device/worker_count.go
+@@ -0,0 +1,16 @@
++package device
++
++import "runtime"
++
++const maxAndroidWorkers = 4
++
++func workerCount() int {
++	return workerCountFor(runtime.GOOS, runtime.NumCPU())
++}
++
++func workerCountFor(goos string, cpus int) int {
++	if goos == "android" {
++		return min(cpus, maxAndroidWorkers)
++	}
++	return cpus
++}
+diff --git a/device/worker_count_test.go b/device/worker_count_test.go
+new file mode 100644
+index 0000000..ddd0fe5
+--- /dev/null
++++ b/device/worker_count_test.go
+@@ -0,0 +1,24 @@
++package device
++
++import "testing"
++
++func TestWorkerCountFor(t *testing.T) {
++	tests := []struct {
++		name string
++		goos string
++		cpus int
++		want int
++	}{
++		{name: "Android capped", goos: "android", cpus: 8, want: 4},
++		{name: "Android below cap", goos: "android", cpus: 2, want: 2},
++		{name: "other OS", goos: "linux", cpus: 8, want: 8},
++	}
++
++	for _, test := range tests {
++		t.Run(test.name, func(t *testing.T) {
++			if got := workerCountFor(test.goos, test.cpus); got != test.want {
++				t.Fatalf("worker count = %d, want %d", got, test.want)
++			}
++		})
++	}
++}

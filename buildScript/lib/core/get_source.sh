@@ -28,8 +28,8 @@ git -C sing-box fetch -q --tags --depth 1 origin || true
 fetch sing-vmess https://github.com/starifly/sing-vmess "$COMMIT_SING_VMESS" "$PATCH_DIR/sing-vmess.patch"
 fetch libneko https://github.com/starifly/libneko "$COMMIT_LIBNEKO" "$PATCH_DIR/libneko.patch"
 fetch MasterDnsVPN-plus https://github.com/masterking32/MasterDnsVPN "$COMMIT_MASTERDNS" "$PATCH_DIR/MasterDnsVPN.patch"
-fetch amneziawg-go https://github.com/amnezia-vpn/amneziawg-go "$COMMIT_AMNEZIA" ""
-fetch utls https://github.com/spaiter/android-utls "$COMMIT_UTLS" ""
+fetch amneziawg-go https://github.com/amnezia-vpn/amneziawg-go "$COMMIT_AMNEZIA" "$PATCH_DIR/amneziawg-go.patch"
+fetch utls https://github.com/metacubex/utls "$COMMIT_UTLS" "$PATCH_DIR/utls.patch"
 fetch byedpi https://github.com/hufrea/byedpi "$COMMIT_BYEDPI" "$PATCH_DIR/byedpi/0001-byedpi-jni-api.patch"
 
 popd
