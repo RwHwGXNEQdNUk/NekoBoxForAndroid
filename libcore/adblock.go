@@ -1,3 +1,5 @@
+//go:build with_adblock
+
 package libcore
 
 import (
