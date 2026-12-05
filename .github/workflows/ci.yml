@@ -6,9 +6,14 @@ on:
     branches:
       - '*'
   pull_request:
+  workflow_dispatch:
+
 jobs:
-  libcore:
-    name: Native Build (LibCore)
+  # Native code and the APK are built in one job on purpose: the libcore AAR used to be handed
+  # from a separate job through actions/cache, and the two jobs hashed different cache keys, so
+  # the APK compile ran without the AAR and failed on `Unresolved reference 'go' / 'libcore'`.
+  build:
+    name: Build OSS APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -26,9 +31,16 @@ jobs:
         id: cache
         uses: actions/cache@v5
         with:
-          path: |
-            app/libs/libcore.aar
-          key: ${{ hashFiles('.github/workflows/*', 'golang_status', 'libcore_status') }}-ci
+          path: app/libs/libcore.aar
+          key: libcore-${{ runner.os }}-${{ hashFiles('buildScript/**', 'libcore/**') }}
+      - name: Select newest NDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          echo "Available NDKs:"; ls -1 "$ANDROID_HOME/ndk" || true
+          (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" > /dev/null 2>&1 || true)
+          NEWEST=$(ls -d "$ANDROID_HOME/ndk"/* 2>/dev/null | sort -V | tail -1)
+          echo "Using NDK: $NEWEST"
+          echo "ANDROID_NDK_HOME=$NEWEST" >> "$GITHUB_ENV"
       - name: Install Golang
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@v6
@@ -38,40 +50,11 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           rustup target add armv7-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
-      - name: Select newest NDK
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          echo "Available NDKs:"; ls -1 "$ANDROID_HOME/ndk" || true
-          (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" > /dev/null 2>&1 || true)
-          NEWEST=$(ls -d "$ANDROID_HOME/ndk"/* 2>/dev/null | sort -V | tail -1)
-          echo "Using NDK: $NEWEST"
-          echo "ANDROID_NDK_HOME=$NEWEST" >> "$GITHUB_ENV"
       - name: Native Build
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./run lib core
-  build:
-    name: Build OSS APK
-    runs-on: ubuntu-latest
-    needs:
-      - libcore
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-      - name: Golang Status
-        run: find buildScript libcore/*.sh | xargs cat | sha1sum > golang_status
-      - name: Libcore Status
-        run: git ls-files libcore | xargs cat | sha1sum > libcore_status
-      - name: LibCore Cache
-        uses: actions/cache@v5
-        with:
-          path: |
-            app/libs/libcore.aar
-          key: ${{ hashFiles('.github/workflows/*', 'golang_status', 'libcore_status') }}-ci
+      - name: Verify libcore AAR
+        run: ls -la app/libs/libcore.aar
       - name: Gradle cache
         uses: actions/cache@v5
         with:
@@ -84,7 +67,6 @@ jobs:
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           echo "ndk.dir=${ANDROID_HOME}/ndk/25.0.8775105" >> local.properties
-          export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
           ./run init action gradle
           ./gradlew app:assembleOssDebug
           APK=$(find app/build/outputs/apk -name '*arm64-v8a*.apk' | head -1)
