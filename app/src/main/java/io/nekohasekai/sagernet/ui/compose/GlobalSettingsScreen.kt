@@ -377,7 +377,7 @@ private val GLOBAL_SETTINGS: Map<String, List<GlobalSettingItem>> = mapOf(
         sw("isAutoConnect", R.drawable.ic_communication_phonelink_ring, R.string.auto_connect, R.string.auto_connect_summary),
         list("serviceMode", R.drawable.ic_device_developer_mode, R.string.service_mode, R.array.service_modes, R.array.service_mode_values),
         sw(Key.TPROXY_TETHERING, R.drawable.ic_baseline_nat_24, R.string.tproxy_tethering, R.string.tproxy_tethering_summary),
-        list("tunImplementation", R.drawable.ic_baseline_flip_camera_android_24, R.string.tun_implementation, R.array.tun_implementation, R.array.int_array_3),
+        list("tunImplementation", R.drawable.ic_baseline_flip_camera_android_24, R.string.tun_implementation, R.array.tun_implementation, R.array.int_array_4),
         text("mtu", R.drawable.baseline_public_24, R.string.mtu),
         list("udpNatMapping", R.drawable.ic_baseline_call_split_24, R.string.udp_nat_mapping, R.array.udp_nat_behavior_entries, R.array.udp_nat_behavior_values, R.string.udp_nat_mapping_summary),
         list("udpNatFiltering", R.drawable.ic_baseline_security_24, R.string.udp_nat_filtering, R.array.udp_nat_behavior_entries, R.array.udp_nat_behavior_values, R.string.udp_nat_filtering_summary),

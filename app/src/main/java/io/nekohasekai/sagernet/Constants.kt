@@ -361,6 +361,9 @@ object TunImplementation {
     const val GVISOR = 0
     const val SYSTEM = 1
     const val MIXED = 2
+
+    // sing-tun's own TCP/IP stack; sing-box calls it "go" (singtun).
+    const val GO = 3
 }
 
 object CertProvider {

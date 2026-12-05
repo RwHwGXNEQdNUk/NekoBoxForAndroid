@@ -1014,6 +1014,7 @@
         <item>gVisor</item>
         <item>System</item>
         <item>Mixed</item>
+        <item>singtun (go)</item>
     </string-array>
 
     <string-array name="hysteria_protocol">

@@ -154,6 +154,7 @@
         <item>gVisor</item>
         <item>Системный</item>
         <item>Смешанный</item>
+        <item>singtun (go)</item>
     </string-array>
 
     <string-array name="hysteria_protocol">
